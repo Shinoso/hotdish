@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>🍜 班级美食城 · 扫码即用版</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f5efe7; min-height: 100vh; -webkit-tap-highlight-color: transparent; }
+    .nav-bar { background: #4a3629; color: white; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+    .nav-tabs { display: flex; gap: 8px; }
+    .tab-btn { background: transparent; border: 1px solid #b7a089; color: white; padding: 8px 20px; border-radius: 30px; cursor: pointer; }
+    .tab-btn.active { background: #f3de8a; color: #3b2b1a; }
+    .god-btn { background: #9b59b6; color: white; }
+    .panel { display: none; padding: 24px; }
+    .panel.active { display: block; }
+    .share-info { background: #e7d9cf; padding: 20px; border-radius: 20px; margin-bottom: 20px; text-align: center; }
+    .share-url { background: white; padding: 15px; border-radius: 16px; font-size: 1.2rem; word-break: break-all; margin: 10px 0; }
+    .sync-status { background: #2d6e46; color: white; padding: 8px 16px; border-radius: 20px; display: inline-block; margin-top: 10px; font-weight: bold; }
+    .import-area { border: 3px dashed #8b6f58; border-radius: 20px; padding: 30px; text-align: center; background: #fffaf4; cursor: pointer; margin-bottom: 20px; }
+    .stores-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px; }
+    .store-card { background: white; border-radius: 20px; padding: 18px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    .store-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .store-name { font-size: 1.3rem; font-weight: 600; }
+    .notification { padding: 10px; border-radius: 12px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; }
+    .notification.order { background: #b7d4a8; }
+    .student-home { max-width: 1200px; margin: 0 auto; }
+    .welcome-banner { background: linear-gradient(135deg, #b28b6f, #8b6f58); color: white; padding: 30px; border-radius: 30px; margin-bottom: 30px; text-align: center; }
+    .stores-grid-student { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+    .store-card-student { background: white; border-radius: 20px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); cursor: pointer; border: 2px solid transparent; }
+    .store-card-student:active { transform: scale(0.98); }
+    .store-card-student.closed { opacity: 0.6; cursor: not-allowed; }
+    .store-icon { font-size: 3rem; margin-bottom: 12px; }
+    .store-status { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; }
+    .status-open { background: #2d6e46; color: white; }
+    .status-closed { background: #b65c4a; color: white; }
+    .customer-header { background: linear-gradient(135deg, #b28b6f, #8b6f58); color: white; padding: 20px; border-radius: 24px; margin-bottom: 24px; display: flex; justify-content: space-between; }
+    .gold-badge { background: #f3de8a; color: #3b2b1a; padding: 10px 24px; border-radius: 40px; font-weight: bold; font-size: 1.3rem; }
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; margin: 20px 0; }
+    .menu-item { background: white; border-radius: 14px; padding: 10px; cursor: pointer; border: 2px solid transparent; }
+    .menu-item.added { border-color: #f3de8a; }
+    .menu-img { width: 100%; height: 70px; display: flex; align-items: center; justify-content: center; font-size: 2rem; background: #f5efe7; border-radius: 10px; }
+    .menu-price { font-weight: bold; color: #b65c4a; }
+    .cart-panel { background: white; border-radius: 20px; padding: 16px; margin: 16px 0; }
+    .cart-item { display: flex; justify-content: space-between; padding: 10px; background: #fcf6ef; border-radius: 12px; margin-bottom: 8px; }
+    .order-card { background: #fcf6ef; padding: 14px; border-radius: 16px; margin-bottom: 12px; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+    .modal.show { display: flex; }
+    .modal-content { background: white; padding: 25px; border-radius: 25px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; }
+    .btn { background: #4a3629; color: white; border: none; padding: 10px 20px; border-radius: 40px; cursor: pointer; font-size: 15px; margin: 2px; }
+    .btn-primary { background: #2d6e46; }
+    .btn-warning { background: #f3de8a; color: #3b2b1a; }
+    .btn-danger { background: #b65c4a; }
+    .btn-god { background: #9b59b6; color: white; }
+    .btn-sm { padding: 5px 12px; font-size: 13px; }
+    .btn-block { width: 100%; padding: 14px; }
+    input, select, textarea { width: 100%; padding: 10px; border-radius: 20px; border: 1px solid #cfbcae; margin: 6px 0; font-size: 15px; }
+    .voice-toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #2e241f; color: #f3de8a; padding: 14px 28px; border-radius: 60px; z-index: 9999; opacity: 0; transition: 0.2s; font-weight: bold; }
+    body.student-mode .nav-bar { display: none; }
+    .review-item { background: #fcf6ef; padding: 12px; border-radius: 12px; margin-bottom: 8px; }
+    .add-btn { position: absolute; bottom: 8px; right: 8px; background: #2d6e46; color: white; border: none; border-radius: 50%; width: 28px; height: 28px; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
+</head>
+<body>
+<div class="nav-bar" id="mainNavBar">
+  <div class="nav-title">🏪 班级美食城</div>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="App.switchTab('merchant')">🏢 商家管理</button>
+    <button class="tab-btn" onclick="App.switchTab('studentHome')">🏠 学生首页</button>
+    <button class="tab-btn god-btn" onclick="App.switchTab('god')">👑 上帝模式</button>
+  </div>
+</div>
+
+<!-- 商家管理端 -->
+<div id="merchantPanel" class="panel active">
+  <div class="share-info">
+    <h2>📱 学生扫码即可使用</h2>
+    <div class="share-url" id="studentAccessUrl"></div>
+    <button class="btn btn-primary" onclick="App.copyStudentUrl()">📋 复制地址</button>
+    <button class="btn btn-warning" onclick="App.showQRCode()">📱 显示二维码</button>
+    <div id="syncStatus" class="sync-status">🟢 已就绪 · 扫码即可点单</div>
+  </div>
+  <div class="import-area" onclick="document.getElementById('batchFileInput').click()"><h3>📂 上传学生JSON存档</h3></div>
+  <input type="file" id="batchFileInput" multiple accept=".json" style="display:none;" onchange="App.importFiles(this)">
+  <div style="margin:20px 0;"><button class="btn" onclick="App.clearAll()">🗑️ 清空</button> <span id="storeCount">0 家店铺</span></div>
+  <div id="merchantStoresGrid" class="stores-grid"></div>
+</div>
+
+<!-- 学生首页 -->
+<div id="studentHomePanel" class="panel">
+  <div class="student-home">
+    <div class="welcome-banner"><h1>🍜 欢迎光临</h1><p>选择店铺开始点餐</p></div>
+    <div id="studentStoresList" class="stores-grid-student"></div>
+  </div>
+</div>
+
+<!-- 顾客界面 -->
+<div id="customerPanel" class="panel">
+  <button class="btn" onclick="App.backToStoreList()">← 返回</button>
+  <div id="loginView" style="max-width:400px; margin:50px auto; background:white; padding:30px; border-radius:25px; text-align:center;">
+    <h2>🍜 欢迎</h2><p><strong id="selectedStoreName"></strong></p>
+    <input type="text" id="customerName" placeholder="请输入用户名" autocomplete="off">
+    <button class="btn btn-primary btn-block" onclick="App.submitReservation()">📋 提交预定</button>
+    <p>初始资金: 100💰</p>
+  </div>
+  <div id="storeView" style="display:none;">
+    <div class="customer-header"><div><h2 id="storeName"></h2><p id="customerInfo"></p></div><div class="gold-badge" id="goldDisplay">💰 100</div></div>
+    <div id="waitingBanner" style="background:#f3de8a; color:#3b2b1a; padding:16px; border-radius:20px; margin-bottom:20px; display:none;">⏳ 等待商家确认预定...</div>
+    <div id="orderSection" style="display:none;">
+      <div class="cart-panel">
+        <div style="display:flex; justify-content:space-between;"><strong>🛒 点单</strong><button class="btn btn-sm" onclick="App.clearCart()">清空</button></div>
+        <div id="cartItems"></div><div id="cartTotal"></div>
+        <button class="btn btn-primary btn-block" id="submitOrderBtn" onclick="App.submitOrder()" disabled>📤 下单付款</button>
+      </div>
+      <h3>📋 菜单</h3><div id="menuGrid" class="menu-grid"></div>
+    </div>
+    <h3>📋 我的订单</h3><div id="myOrdersList"></div>
+  </div>
+</div>
+
+<!-- 上帝模式 -->
+<div id="godPanel" class="panel">
+  <div style="background:linear-gradient(135deg,#9b59b6,#8e44ad); color:white; padding:20px; border-radius:24px; margin-bottom:24px;"><h2>👑 上帝模式</h2></div>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+    <div style="background:white; border-radius:20px; padding:20px;"><h3>🏪 店铺金币</h3><div id="godStoreList"></div></div>
+    <div style="background:white; border-radius:20px; padding:20px;"><h3>👤 在线顾客</h3><div id="onlineCustomersList"></div><div style="display:flex; gap:8px; margin-top:12px;"><input type="number" id="godCustomerGoldInput" placeholder="金币数量" style="flex:1;"><button class="btn btn-god" onclick="App.godSetCustomerGold()">💰 设置</button></div></div>
+  </div>
+  <div style="margin-top:20px; background:white; border-radius:20px; padding:20px;"><h3>📊 批量</h3><button class="btn btn-god" onclick="App.godAddAllStores(50)">所有店铺+50</button><button class="btn btn-god" onclick="App.godAddAllStores(100)">+100</button><button class="btn btn-danger" onclick="App.godResetAll()">重置30</button></div>
+</div>
+
+<!-- 弹窗 -->
+<div id="qrcodeModal" class="modal"><div class="modal-content" style="text-align:center;"><h3>📱 扫码进入</h3><canvas id="accessQRCode" width="250" height="250"></canvas><button class="btn btn-primary" onclick="App.closeModal('qrcodeModal')">关闭</button></div></div>
+<div id="reservationsModal" class="modal"><div class="modal-content" style="max-width:600px;"><h3>📋 预定管理</h3><div id="reservationsModalContent"></div><button class="btn btn-block" onclick="App.closeModal('reservationsModal')">关闭</button></div></div>
+<div id="reviewsModal" class="modal"><div class="modal-content"><h3>⭐ 评价</h3><div id="reviewsModalContent"></div><button class="btn btn-block" onclick="App.closeModal('reviewsModal')">关闭</button></div></div>
+<div id="ratingModal" class="modal"><div class="modal-content"><h3>⭐ 评价</h3><p id="ratingOrderInfo"></p><div style="display:flex; gap:10px; margin:20px 0;"><button class="btn" style="background:#2d6e46;color:white;flex:1;" onclick="App.selectRating('excellent')">👍 推荐</button><button class="btn" style="background:#b7a089;color:white;flex:1;" onclick="App.selectRating('normal')">👌 一般</button><button class="btn" style="background:#b65c4a;color:white;flex:1;" onclick="App.selectRating('poor')">👎 不推荐</button></div><p id="selectedRating"></p><textarea id="reviewComment" placeholder="写评语..." rows="3"></textarea><button class="btn btn-primary btn-block" onclick="App.submitReview()">提交</button><button class="btn btn-block" onclick="App.closeModal('ratingModal')">取消</button></div></div>
+<div id="voiceToast" class="voice-toast"></div>
+
+<script>
+let audioCtx = null;
+function playCoinSound() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const n = audioCtx.currentTime;
+    [800, 1200, 1600].forEach((f, i) => {
+      const o = audioCtx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+      const g = audioCtx.createGain(); g.gain.setValueAtTime(0.2, n + i * 0.08); g.gain.exponentialRampToValueAtTime(0.01, n + i * 0.08 + 0.12);
+      o.connect(g); g.connect(audioCtx.destination); o.start(n + i * 0.08); o.stop(n + i * 0.08 + 0.12);
+    });
+  } catch(e) {}
+}
+
+const STORAGE_KEY = 'restaurant_online_data';
+const CUSTOMERS_KEY = 'restaurant_online_customers';
+
+const App = {
+  stores: [], customers: {},
+  currentCustomer: { name: '', gold: 100, storeId: null, cart: [], customerId: null, reservationId: null },
+  isTeacher: true, selectedStoreId: null, selectedCustomerId: null,
+  pending: { rating: null }, lastDataUpdate: 0,
+  
+  init() {
+    this.detectMode();
+    this.currentCustomer.customerId = 'c_' + Date.now() + '_' + Math.random().toString(36);
+    
+    if (this.isTeacher) {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) { try { const d = JSON.parse(saved); this.stores = d.stores || []; } catch(e) {} }
+      this.loadCustomers();
+    }
+    
+    if (!this.stores.length) {
+      this.stores.push({ id: 1001, name: '深夜食堂', gold: 30, isOpen: true, menu: [{ id: 7001, name: '豚骨拉面', price: 25, image: '🍜' }, { id: 7002, name: '煎饺', price: 15, image: '🥟' }], reservations: [], orders: [], reviews: [] });
+      this.stores.push({ id: 1002, name: '和风亭', gold: 30, isOpen: true, menu: [{ id: 7003, name: '寿司', price: 35, image: '🍣' }], reservations: [], orders: [], reviews: [] });
+      this.saveMaster();
+    }
+    
+    if (this.isTeacher) { setInterval(() => this.teacherPoll(), 600); }
+    else { this.register(); setInterval(() => this.studentPoll(), 800); setInterval(() => this.register(), 3000); }
+    
+    this.updateStudentUrl();
+    if (this.isTeacher) this.renderMerchantStores(); else this.renderStudentStoreList();
+    this.updateGodPanel();
+  },
+  
+  detectMode() {
+    if (location.search.includes('student')) {
+      this.isTeacher = false;
+      document.body.classList.add('student-mode');
+      document.getElementById('mainNavBar').style.display = 'none';
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('studentHomePanel').classList.add('active');
+    }
+  },
+  
+  saveMaster() { if (!this.isTeacher) return; localStorage.setItem(STORAGE_KEY, JSON.stringify({ stores: this.stores, lastUpdate: Date.now() })); },
+  loadCustomers() { const s = localStorage.getItem(CUSTOMERS_KEY); if (s) try { this.customers = JSON.parse(s); } catch(e) {} },
+  saveCustomers() { if (!this.isTeacher) return; localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(this.customers)); },
+  
+  register() {
+    if (this.isTeacher) return;
+    const customers = JSON.parse(localStorage.getItem(CUSTOMERS_KEY) || '{}');
+    customers[this.currentCustomer.customerId] = {
+      customerId: this.currentCustomer.customerId,
+      name: this.currentCustomer.name || '匿名',
+      gold: this.currentCustomer.gold,
+      storeId: this.currentCustomer.storeId,
+      lastSeen: Date.now()
+    };
+    localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customers));
+  },
+  
+  teacherPoll() {
+    if (!this.isTeacher) return;
+    // 检查新顾客
+    this.loadCustomers();
+    // 检查数据更新
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const d = JSON.parse(saved);
+        if (d.lastUpdate > this.lastDataUpdate) {
+          this.lastDataUpdate = d.lastDataUpdate;
+          const oldRes = this.stores.reduce((s, st) => s + (st.reservations||[]).length, 0);
+          this.stores = d.stores || [];
+          const newRes = this.stores.reduce((s, st) => s + (st.reservations||[]).length, 0);
+          this.renderMerchantStores();
+          this.updateGodPanel();
+          if (newRes > oldRes) this.speak('有新的预定！请尽快确认！', true);
+        }
+      } catch(e) {}
+    }
+  },
+  
+  studentPoll() {
+    if (this.isTeacher) return;
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const d = JSON.parse(saved);
+        this.stores = d.stores || [];
+        // 更新金币
+        const customers = JSON.parse(localStorage.getItem(CUSTOMERS_KEY) || '{}');
+        const me = customers[this.currentCustomer.customerId];
+        if (me && me.gold !== undefined) {
+          this.currentCustomer.gold = me.gold;
+          const g = document.getElementById('goldDisplay');
+          if (g) g.textContent = `💰 ${this.currentCustomer.gold}`;
+        }
+        // 检查预定
+        this.checkReservation();
+        this.renderStudentStoreList();
+        if (this.currentCustomer.storeId) this.renderMyOrders();
+      } catch(e) {}
+    }
+  },
+  
+  submitAction(action, data) {
+    if (this.isTeacher) return;
+    // 直接修改 localStorage
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return;
+    try {
+      const d = JSON.parse(saved);
+      const store = d.stores.find(s => s.id === data.storeId);
+      if (!store) return;
+      
+      if (action === 'reserve') {
+        if (!store.reservations) store.reservations = [];
+        store.reservations.push(data.reservation);
+      } else if (action === 'place_order') {
+        if (!store.orders) store.orders = [];
+        store.orders.push(data.order);
+        store.gold += data.order.totalPrice;
+        playCoinSound();
+        // 更新顾客金币
+        const customers = JSON.parse(localStorage.getItem(CUSTOMERS_KEY) || '{}');
+        if (customers[this.currentCustomer.customerId]) {
+          customers[this.currentCustomer.customerId].gold = this.currentCustomer.gold;
+          localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(customers));
+        }
+      } else if (action === 'submit_review') {
+        const o = store.orders?.find(o => o.id === data.orderId);
+        if (o) {
+          o.status = 'completed';
+          store.gold = data.newStoreGold;
+          if (!store.reviews) store.reviews = [];
+          store.reviews.push(data.review);
+        }
+      }
+      
+      d.lastUpdate = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+    } catch(e) {}
+  },
+  
+  speak(text, urgent = false) { if (!this.isTeacher) return; try { const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-CN'; u.rate = urgent ? 1.2 : 1.0; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch(e) {} const t = document.getElementById('voiceToast'); t.textContent = text; t.style.opacity = '1'; setTimeout(() => t.style.opacity = '0', 2500); },
+  updateStudentUrl() { const base = location.origin + location.pathname; document.getElementById('studentAccessUrl').textContent = base.replace(/\/index\.html$/, '') + '/?student=1'; },
+  copyStudentUrl() { navigator.clipboard?.writeText(document.getElementById('studentAccessUrl').textContent); alert('✅ 已复制！'); },
+  showQRCode() { new QRious({ element: document.getElementById('accessQRCode'), value: document.getElementById('studentAccessUrl').textContent, size: 250 }); this.showModal('qrcodeModal'); },
+  switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    if (tab === 'merchant') { document.querySelectorAll('.tab-btn')[0].classList.add('active'); document.getElementById('merchantPanel').classList.add('active'); this.renderMerchantStores(); }
+    else if (tab === 'studentHome') { document.querySelectorAll('.tab-btn')[1].classList.add('active'); document.getElementById('studentHomePanel').classList.add('active'); this.renderStudentStoreList(); }
+    else { document.querySelectorAll('.tab-btn')[2].classList.add('active'); document.getElementById('godPanel').classList.add('active'); this.updateGodPanel(); }
+  },
+  
+  renderStudentStoreList() { const c = document.getElementById('studentStoresList'); if (!c) return; c.innerHTML = this.stores.map(s => `<div class="store-card-student ${s.isOpen ? '' : 'closed'}" data-sid="${s.id}"><div class="store-icon">🏪</div><h3>${this.escape(s.name)}</h3><p>🍜 ${(s.menu||[]).length}道菜</p><span class="store-status ${s.isOpen ? 'status-open' : 'status-closed'}">${s.isOpen ? '🟢 营业中' : '🔴 打烊中'}</span></div>`).join(''); c.querySelectorAll('.store-card-student').forEach(card => card.addEventListener('click', () => { const id = parseInt(card.dataset.sid); const s = this.stores.find(s => s.id === id); if (s?.isOpen) { this.selectedStoreId = id; document.getElementById('selectedStoreName').textContent = s.name; document.querySelectorAll('.panel').forEach(p => p.classList.remove('active')); document.getElementById('customerPanel').classList.add('active'); } else alert('店铺已打烊'); })); },
+  backToStoreList() { this.currentCustomer = { name: '', gold: 100, storeId: null, cart: [], customerId: this.currentCustomer.customerId, reservationId: null }; document.getElementById('loginView').style.display = 'block'; document.getElementById('storeView').style.display = 'none'; document.querySelectorAll('.panel').forEach(p => p.classList.remove('active')); document.getElementById('studentHomePanel').classList.add('active'); },
+  
+  renderMerchantStores() { const g = document.getElementById('merchantStoresGrid'); if (!g) return; document.getElementById('storeCount').textContent = this.stores.length + ' 家店铺'; g.innerHTML = this.stores.map(s => { const pending = (s.reservations||[]).filter(r => r.status === 'pending').length; return `<div class="store-card"><div class="store-header"><span class="store-name">${this.escape(s.name)}</span><span style="background:#f3de8a; padding:4px 12px; border-radius:20px;">💰 ${s.gold}</span></div><div>🍜 ${(s.menu||[]).length}道菜 | 📦 ${pending} 待确认</div>${pending ? `<div class="notification order"><span>📦 ${pending} 个待确认</span><button class="btn btn-sm" onclick="App.showReservations(${s.id})">处理</button></div>` : ''}<div style="display:flex; gap:8px; margin-top:12px;"><button class="btn btn-sm" onclick="App.showReservations(${s.id})">📋 预定</button><button class="btn btn-sm" onclick="App.showReviews(${s.id})">⭐ 评价</button><button class="btn btn-sm ${s.isOpen ? 'btn-danger' : 'btn-primary'}" onclick="App.toggleStore(${s.id})">${s.isOpen ? '🔴 打烊' : '🟢 营业'}</button></div></div>`; }).join(''); },
+  toggleStore(id) { const s = this.stores.find(s => s.id === id); if (s) { s.isOpen = !s.isOpen; this.saveMaster(); this.renderMerchantStores(); } },
+  showReservations(sid) { const s = this.stores.find(s => s.id === sid); const pending = (s.reservations||[]).filter(r => r.status === 'pending'); let h = '<h4>待确认预定</h4>'; if (pending.length) { pending.forEach(r => h += `<div style="background:#fcf6ef; padding:14px; border-radius:16px; margin-bottom:12px;"><strong>👤 ${this.escape(r.customerName)}</strong><button class="btn btn-primary btn-sm" onclick="App.confirmReservation(${sid},'${r.id}')">✅ 确认</button></div>`); } else h += '<p>暂无</p>'; document.getElementById('reservationsModalContent').innerHTML = h; this.showModal('reservationsModal'); },
+  confirmReservation(sid, rid) { const s = this.stores.find(s => s.id === sid); const r = s.reservations.find(r => r.id === rid); if (r) { r.status = 'confirmed'; this.saveMaster(); this.renderMerchantStores(); this.showReservations(sid); this.speak('预定已确认！'); } },
+  showReviews(sid) { const s = this.stores.find(s => s.id === sid); let h = '<h4>评价</h4>'; if ((s.reviews||[]).length) (s.reviews||[]).slice(-20).reverse().forEach(r => h += `<div class="review-item"><strong>👤 ${this.escape(r.customer)}</strong> ${r.rating==='excellent'?'👍推荐':r.rating==='normal'?'👌一般':'👎不推荐'}${r.comment?'<br>💬 '+this.escape(r.comment):''}</div>`); else h += '<p>暂无</p>'; document.getElementById('reviewsModalContent').innerHTML = h; this.showModal('reviewsModal'); },
+  
+  submitReservation() { const name = document.getElementById('customerName').value.trim(); if (!name) return alert('输入用户名'); this.currentCustomer.name = name; this.currentCustomer.storeId = this.selectedStoreId; const reservation = { id: Date.now()+'_'+Math.random().toString(36), customerName: name, status: 'pending' }; this.currentCustomer.reservationId = reservation.id; this.submitAction('reserve', { storeId: this.selectedStoreId, reservation }); const s = this.stores.find(s => s.id === this.selectedStoreId); document.getElementById('loginView').style.display = 'none'; document.getElementById('storeView').style.display = 'block'; document.getElementById('storeName').textContent = s.name; document.getElementById('customerInfo').textContent = `👤 ${name}`; document.getElementById('waitingBanner').style.display = 'block'; document.getElementById('orderSection').style.display = 'none'; this.register(); },
+  checkReservation() { if (!this.currentCustomer.reservationId || !this.currentCustomer.storeId) return; const s = this.stores.find(s => s.id === this.currentCustomer.storeId); const r = s?.reservations?.find(r => r.id === this.currentCustomer.reservationId); if (r && r.status === 'confirmed') { document.getElementById('waitingBanner').style.display = 'none'; document.getElementById('orderSection').style.display = 'block'; this.renderMenu(); this.renderCart(); } },
+  getCurrentStore() { return this.stores.find(s => s.id === this.currentCustomer.storeId); },
+  renderMenu() { const s = this.getCurrentStore(); if (!s) return; const cartIds = this.currentCustomer.cart.map(i => i.dishId); const g = document.getElementById('menuGrid'); g.innerHTML = s.menu.map(d => `<div class="menu-item ${cartIds.includes(d.id)?'added':''}" data-did="${d.id}"><div class="menu-img">${d.image||'🍜'}</div><h4>${this.escape(d.name)}</h4><p class="menu-price">💰 ${d.price}</p></div>`).join(''); g.querySelectorAll('.menu-item').forEach(el => el.addEventListener('click', () => this.addToCart(parseInt(el.dataset.did)))); },
+  addToCart(did) { const s = this.getCurrentStore(); const d = s.menu.find(d => d.id === did); if (!d) return; const ex = this.currentCustomer.cart.find(i => i.dishId === did); ex ? ex.quantity++ : this.currentCustomer.cart.push({ dishId: did, name: d.name, price: d.price, quantity: 1 }); this.renderCart(); this.renderMenu(); },
+  updateQuantity(did, delta) { const i = this.currentCustomer.cart.find(i => i.dishId === did); if (i) { i.quantity += delta; if (i.quantity <= 0) this.removeFromCart(did); else this.renderCart(); } },
+  removeFromCart(did) { this.currentCustomer.cart = this.currentCustomer.cart.filter(i => i.dishId !== did); this.renderCart(); this.renderMenu(); },
+  clearCart() { this.currentCustomer.cart = []; this.renderCart(); this.renderMenu(); },
+  renderCart() { const c = document.getElementById('cartItems'), t = document.getElementById('cartTotal'), b = document.getElementById('submitOrderBtn'); if (!this.currentCustomer.cart.length) { c.innerHTML = '<p>空</p>'; t.innerHTML = ''; b.disabled = true; return; } let h = '', total = 0; this.currentCustomer.cart.forEach(i => { total += i.price * i.quantity; h += `<div class="cart-item"><span>${this.escape(i.name)} 💰${i.price}</span><div><button class="btn btn-sm" onclick="App.updateQuantity(${i.dishId}, -1)">−</button><span>${i.quantity}</span><button class="btn btn-sm" onclick="App.updateQuantity(${i.dishId}, 1)">+</button><button class="btn btn-danger btn-sm" onclick="App.removeFromCart(${i.dishId})">🗑️</button></div></div>`; }); c.innerHTML = h; t.innerHTML = `<strong>总计: 💰 ${total}</strong>`; b.disabled = false; },
+  submitOrder() { const s = this.getCurrentStore(); if (!this.currentCustomer.cart.length) return; const total = this.currentCustomer.cart.reduce((s, i) => s + i.price * i.quantity, 0); if (this.currentCustomer.gold < total) return alert('金币不足！'); const order = { id: Date.now()+'_'+Math.random().toString(36), customerName: this.currentCustomer.name, items: this.currentCustomer.cart.map(i => ({ ...i })), totalPrice: total, status: 'confirmed', storeId: s.id }; this.currentCustomer.gold -= total; this.submitAction('place_order', { storeId: s.id, order }); this.currentCustomer.cart = []; this.renderCart(); this.renderMenu(); this.renderMyOrders(); document.getElementById('goldDisplay').textContent = `💰 ${this.currentCustomer.gold}`; this.register(); alert(`下单成功！消费${total}💰`); },
+  renderMyOrders() { const s = this.getCurrentStore(); if (!s) return; const my = (s.orders||[]).filter(o => o.customerName === this.currentCustomer.name); const c = document.getElementById('myOrdersList'); if (!my.length) { c.innerHTML = '<p>暂无</p>'; return; } c.innerHTML = my.reverse().map(o => { let btn = ''; if (o.status === 'confirmed') btn = `<button class="btn btn-primary btn-sm" onclick="App.openRating('${o.id}')">⭐ 评价</button>`; return `<div class="order-card"><div>${o.items.map(i => `• ${this.escape(i.name)} ×${i.quantity}`).join('<br>')}</div><div style="display:flex; justify-content:space-between;"><span>💰 ${o.totalPrice}</span>${btn}</div></div>`; }).join(''); },
+  openRating(oid) { const s = this.getCurrentStore(); const o = s.orders.find(o => o.id === oid); if (!o) return; this.pending.rating = { sid: s.id, oid, order: o, rating: null }; document.getElementById('ratingOrderInfo').textContent = `订单 #${oid} · ${o.totalPrice}💰`; this.showModal('ratingModal'); },
+  selectRating(r) { this.pending.rating.rating = r; document.getElementById('selectedRating').textContent = `已选: ${r==='excellent'?'推荐':r==='normal'?'一般':'不推荐'}`; },
+  submitReview() { if (!this.pending.rating?.rating) return alert('请评分'); const { sid, oid, order, rating } = this.pending.rating; const s = this.stores.find(s => s.id === sid); const o = s.orders.find(o => o.id === oid); const comment = document.getElementById('reviewComment').value.trim(); let newGold = s.gold; if (rating === 'excellent') newGold += 35; else if (rating === 'poor') newGold -= 35; const review = { oid, customer: this.currentCustomer.name, rating, comment }; this.submitAction('submit_review', { storeId: sid, orderId: oid, newStoreGold: newGold, review }); s.gold = newGold; if (!s.reviews) s.reviews = []; s.reviews.push(review); o.status = 'completed'; this.closeModal('ratingModal'); this.renderMyOrders(); this.register(); },
+  
+  updateGodPanel() { if (!this.isTeacher) return; const list = document.getElementById('godStoreList'); if (list) list.innerHTML = this.stores.map(s => `<div style="padding:8px; display:flex; justify-content:space-between;"><span>🏷️ ${this.escape(s.name)} · 💰 ${s.gold}</span><div><input type="number" id="gs-${s.id}" value="10" style="width:60px;"><button class="btn btn-sm btn-god" onclick="App.godAddStore(${s.id})">+</button></div></div>`).join(''); const cl = document.getElementById('onlineCustomersList'); if (cl) { const arr = Object.values(this.customers); cl.innerHTML = arr.length ? arr.map(c => `<div style="padding:8px; cursor:pointer;" onclick="App.selectCustomer('${c.customerId}')">👤 ${this.escape(c.name||'匿名')} · 💰 ${c.gold}</div>`).join('') : '<p>暂无</p>'; } },
+  selectCustomer(id) { this.selectedCustomerId = id; const c = this.customers[id]; if (c) document.getElementById('godCustomerGoldInput').value = c.gold; },
+  godAddStore(id) { const s = this.stores.find(s => s.id === id); const amt = parseInt(document.getElementById(`gs-${id}`).value) || 10; if (s) { s.gold += amt; this.saveMaster(); this.renderMerchantStores(); } },
+  godSetCustomerGold() { if (!this.selectedCustomerId) return alert('请先选顾客'); const amt = parseInt(document.getElementById('godCustomerGoldInput').value); if (isNaN(amt)) return; const c = this.customers[this.selectedCustomerId]; if (c) { c.gold = amt; this.saveCustomers(); this.updateGodPanel(); } },
+  godAddAllStores(amt) { this.stores.forEach(s => s.gold += amt); this.saveMaster(); this.renderMerchantStores(); },
+  godResetAll() { this.stores.forEach(s => s.gold = 30); this.saveMaster(); this.renderMerchantStores(); },
+  
+  escape(t) { return t ? String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]) : ''; },
+  closeModal(id) { document.getElementById(id).classList.remove('show'); },
+  showModal(id) { document.getElementById(id).classList.add('show'); },
+  clearAll() { if (confirm('清空？')) { this.stores = []; this.saveMaster(); this.renderMerchantStores(); } },
+  async importFiles(input) { for (const f of input.files) { try { const d = JSON.parse(await f.text()); (d.stores||[d]).forEach(s => { if (!s.menu) s.menu = s.dishes||[]; s.reservations = []; s.orders = []; s.reviews = []; s.gold = s.gold||30; s.isOpen = true; s.menu.forEach(d => { if (!d.price) d.price = 15; }); if (!this.stores.find(ss => ss.id === s.id)) this.stores.push(s); }); } catch(e) {} } this.saveMaster(); this.renderMerchantStores(); input.value = ''; },
+};
+
+window.onload = () => App.init();
+</script>
+</body>
+</html>
